@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morpheous — Powered by Groq</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+
+  <style>
+    :root {
+      --bg-light: #ffffff;
+      --bg-panel: #f7f7f8;
+      --text-dark: #2d2d2d;
+      --accent: #10a37f;
+      --border: #e5e5e5;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Inter", sans-serif;
+      background: var(--bg-light);
+      color: var(--text-dark);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 260px;
+      background: #f0f0f0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 14px;
+      position: relative;
+    }
+
+    #sidebar h2 {
+      font-size: 15px;
+      margin: 8px 0;
+      color: #555;
+    }
+
+    #search-input {
+      background: white;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      color: #222;
+      padding: 8px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    #topic-list {
+      margin-top: 12px;
+      overflow-y: auto;
+      flex: 1;
+      padding-bottom: 60px;
+    }
+
+    .topic {
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+      background: #fff;
+      cursor: pointer;
+      border: 1px solid #ddd;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s;
+    }
+
+    .topic:hover { background: #f2f2f2; }
+
+    .topic span {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .delete-btn {
+      background: red;
+      border: none;
+      color: white;
+      border-radius: 4px;
+      font-size: 12px;
+      padding: 2px 6px;
+      cursor: pointer;
+      margin-left: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Main */
+    #main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: white;
+      padding: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header img {
+      height: 26px;
+      width: 26px;
+      margin-right: 8px;
+      border-radius: 50%;
+    }
+
+    header h1 {
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      scroll-behavior: smooth;
+    }
+
+    .message {
+      max-width: 80%;
+      padding: 12px 16px;
+      border-radius: 12px;
+      line-height: 1.6;
+      margin-bottom: 14px;
+      white-space: pre-wrap;
+      font-size: 15px;
+      opacity: 0;
+      transform: translateY(8px);
+      animation: fadeIn 0.4s forwards;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .message .logo {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .user {
+      background: var(--accent);
+      align-self: flex-end;
+      color: white;
+      border-bottom-right-radius: 4px;
+      justify-content: flex-end;
+    }
+
+    .user .logo { display: none; }
+
+    .bot {
+      background: #e5e5e5;
+      align-self: flex-start;
+      border-bottom-left-radius: 4px;
+    }
+
+    @keyframes fadeIn { to { opacity: 1; transform: translateY(0); } }
+
+    /* Input Area */
+    #input-area {
+      display: flex;
+      align-items: center;
+      background: white;
+      padding: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    #input {
+      flex: 1;
+      background: #f7f7f8;
+      border: 1px solid #ddd;
+      border-radius: 10px;
+      color: #222;
+      font-size: 15px;
+      padding: 12px 15px;
+      resize: none;
+      outline: none;
+    }
+
+    #send-btn, #stop-btn {
+      border: none;
+      padding: 10px;
+      margin-left: 10px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s, background 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #send-btn {
+      background: var(--accent);
+    }
+
+    #send-btn:hover {
+      background: #0e8b6f;
+      transform: scale(1.15);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    #stop-btn {
+      background: #f44336;
+    }
+
+    #stop-btn:hover {
+      background: #d32f2f;
+      transform: scale(1.15);
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    }
+
+    #send-btn svg, #stop-btn svg {
+      display: block;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+    /* Typing Animation */
+    .typing {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-style: italic;
+      font-size: 14px;
+      color: #666;
+      margin-bottom: 10px;
+      align-self: flex-start;
+      opacity: 0.4;
+      animation: pulse 1s infinite alternate;
+    }
+
+    @keyframes pulse { from { opacity: 0.2; } to { opacity: 1; } }
+
+    /* Updated Social Icons (like your example) */
+    .social-fixed {
+      position: absolute;
+      bottom: 20px;
+      left: 0;
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 25px;
+    }
+
+    .social-fixed a {
+      font-size: 28px;
+      color: #333;
+      transition: 0.3s;
+      text-decoration: none;
+    }
+
+    .social-fixed a:hover {
+      color: var(--accent);
+      transform: scale(1.2);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <h2>Conversations</h2>
+    <input id="search-input" type="text" placeholder="Search history..." />
+    <div id="topic-list"></div>
+
+    <!-- Updated Social Icons -->
+    <div class="social-fixed">
+      <a href="https://t.me/+iQ8g-IIXeGs0N2E0" target="_blank" title="Telegram"><i class="fab fa-telegram"></i></a>
+      <a href="https://www.instagram.com/morpheous_16/" target="_blank" title="Instagram"><i class="fab fa-instagram"></i></a>
+      <a href="mailto:yishakfikreysus@gmail.com" target="_blank" title="Twitter"><i class="fab fa-g"></i></a>
+    </div>
+  </div>
+
+  <!-- Main Chat -->
+  <div id="main">
+    <header>
+      <img src="https://taupe-peony-984252.netlify.app/photo_2025-09-02_07-09-29.jpg" alt="logo" />
+      <h1>Morpheous</h1>
+    </header>
+
+    <div id="chat-container"></div>
+
+    <div id="input-area">
+      <textarea id="input" rows="1" placeholder="Send a message..."></textarea>
+      <button id="send-btn" title="Send">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="white" viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+      </button>
+      <button id="stop-btn" title="Stop">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="white" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* --- Chat Functionality --- */
+    const chatContainer = document.getElementById("chat-container");
+    const input = document.getElementById("input");
+    const sendBtn = document.getElementById("send-btn");
+    const stopBtn = document.getElementById("stop-btn");
+    const searchInput = document.getElementById("search-input");
+    const topicList = document.getElementById("topic-list");
+
+    let history = [];
+    let isTyping = false;
+    let controller = null;
+    let typingInterval = null;
+
+    function appendMessage(sender, text) {
+      const msg = document.createElement("div");
+      msg.className = "message " + sender;
+
+      if (sender === "bot") {
+        const logo = document.createElement("img");
+        logo.src = "https://taupe-peony-984252.netlify.app/photo_2025-09-02_07-09-29.jpg";
+        logo.className = "logo";
+        msg.appendChild(logo);
+      }
+
+      const span = document.createElement("span");
+      span.textContent = text;
+      msg.appendChild(span);
+      chatContainer.appendChild(msg);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      history.push({ sender, text });
+      updateSidebar();
+    }
+
+    function updateSidebar() {
+      topicList.innerHTML = "";
+      history.filter(h => h.sender === "user").forEach((h, index) => {
+        const div = document.createElement("div");
+        div.className = "topic";
+
+        const titleSpan = document.createElement("span");
+        titleSpan.textContent = h.text.length > 30 ? h.text.slice(0, 30) + "..." : h.text;
+        div.appendChild(titleSpan);
+
+        const delBtn = document.createElement("button");
+        delBtn.className = "delete-btn";
+        delBtn.textContent = "×";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          history.splice(index, 1);
+          updateSidebar();
+        };
+        div.appendChild(delBtn);
+
+        div.onclick = () => appendMessage("user", h.text);
+        topicList.appendChild(div);
+      });
+    }
+
+    searchInput.addEventListener("input", () => {
+      const term = searchInput.value.toLowerCase();
+      topicList.innerHTML = "";
+      history.filter(h => h.sender === "user" && h.text.toLowerCase().includes(term))
+        .forEach((h) => {
+          const div = document.createElement("div");
+          div.className = "topic";
+
+          const titleSpan = document.createElement("span");
+          titleSpan.textContent = h.text.length > 30 ? h.text.slice(0, 30) + "..." : h.text;
+          div.appendChild(titleSpan);
+
+          const delBtn = document.createElement("button");
+          delBtn.className = "delete-btn";
+          delBtn.textContent = "×";
+          delBtn.onclick = (e) => {
+            e.stopPropagation();
+            history.splice(history.indexOf(h), 1);
+            updateSidebar();
+          };
+          div.appendChild(delBtn);
+
+          div.onclick = () => appendMessage("user", h.text);
+          topicList.appendChild(div);
+        });
+    });
+
+    function typeEffect(msgElement, text) {
+      let i = 0;
+      msgElement.querySelector("span").textContent = "";
+      return new Promise(resolve => {
+        typingInterval = setInterval(() => {
+          if (i >= text.length) {
+            clearInterval(typingInterval);
+            typingInterval = null;
+            resolve();
+            return;
+          }
+          msgElement.querySelector("span").textContent += text[i];
+          chatContainer.scrollTop = chatContainer.scrollHeight;
+          i++;
+        }, 10);
+      });
+    }
+
+    async function sendMessage() {
+      const text = input.value.trim();
+      if (!text || isTyping) return;
+      appendMessage("user", text);
+      input.value = "";
+
+      const typingDiv = document.createElement("div");
+      typingDiv.className = "typing";
+      typingDiv.textContent = "Morpheous is thinking...";
+      chatContainer.appendChild(typingDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+
+      isTyping = true;
+      controller = new AbortController();
+
+      try {
+        const payload = {
+          model: "openai/gpt-oss-20b",
+          messages: [
+            { role: "system", content: "You are a helpful AI named Morpheous. Respond clearly and directly without extra symbols like * or **." },
+            ...history.map(h => ({ role: h.sender === "user" ? "user" : "assistant", content: h.text }))
+          ],
+          temperature: 0.6,
+          max_tokens: 700
+        };
+
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer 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"
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        });
+
+        const data = await res.json();
+        let reply = data?.choices?.[0]?.message?.content || "Sorry, I couldn't understand.";
+        reply = reply.replace(/\*+/g, "");
+
+        typingDiv.remove();
+        const msgElement = document.createElement("div");
+        msgElement.className = "message bot";
+        const logo = document.createElement("img");
+        logo.src = "https://taupe-peony-984252.netlify.app/photo_2025-09-02_07-09-29.jpg";
+        logo.className = "logo";
+        msgElement.appendChild(logo);
+        const span = document.createElement("span");
+        msgElement.appendChild(span);
+        chatContainer.appendChild(msgElement);
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+
+        await typeEffect(msgElement, reply);
+        history.push({ sender: "bot", text: reply });
+        updateSidebar();
+
+      } catch (err) {
+        if (err.name !== "AbortError") appendMessage("bot", "Error connecting to Groq API.");
+        typingDiv.remove();
+      } finally {
+        isTyping = false;
+        controller = null;
+      }
+    }
+
+    stopBtn.addEventListener("click", () => {
+      if (controller) { controller.abort(); appendMessage("bot", "Response stopped."); }
+      if (typingInterval) clearInterval(typingInterval);
+      isTyping = false;
+    });
+
+    sendBtn.addEventListener("click", sendMessage);
+    input.addEventListener("keypress", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+  </script>
+
+</body>
+</html>
